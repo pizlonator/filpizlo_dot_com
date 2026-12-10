@@ -3,7 +3,7 @@
 
 .PHONY: all
 
-all: author-1x.jpg author-2x.jpg author-thumb-1x.jpg author-thumb-2x.jpg 395-1x.jpg 395-2x.jpg 395-thumb-1x.jpg 395-thumb-2x.jpg arizona-1x.jpg arizona-2x.jpg arizona-thumb-1x.jpg arizona-thumb-2x.jpg bike-1x.jpg bike-2x.jpg bike-thumb-1x.jpg bike-thumb-2x.jpg bike2-1x.jpg bike2-2x.jpg bike2-thumb-1x.jpg bike2-thumb-2x.jpg capitolabeach-1x.jpg capitolabeach-2x.jpg capitolabeach-thumb-1x.jpg capitolabeach-thumb-2x.jpg cat-1x.jpg cat-2x.jpg cat-thumb-1x.jpg cat-thumb-2x.jpg chair-1x.jpg chair-2x.jpg chair-thumb-1x.jpg chair-thumb-2x.jpg cradle-1x.jpg cradle-2x.jpg cradle-thumb-1x.jpg cradle-thumb-2x.jpg cross-1x.jpg cross-2x.jpg cross-thumb-1x.jpg cross-thumb-2x.jpg door-1x.jpg door-2x.jpg door-thumb-1x.jpg door-thumb-2x.jpg indiana1-1x.jpg indiana1-2x.jpg indiana1-thumb-1x.jpg indiana1-thumb-2x.jpg indiana2-1x.jpg indiana2-2x.jpg indiana2-thumb-1x.jpg indiana2-thumb-2x.jpg kansas-1x.jpg kansas-2x.jpg kansas-thumb-1x.jpg kansas-thumb-2x.jpg lafayette-1x.jpg lafayette-2x.jpg lafayette-thumb-1x.jpg lafayette-thumb-2x.jpg leblon-1x.jpg leblon-2x.jpg leblon-thumb-1x.jpg leblon-thumb-2x.jpg pike-1x.jpg pike-2x.jpg pike-thumb-1x.jpg pike-thumb-2x.jpg purdue-1x.jpg purdue-2x.jpg purdue-thumb-1x.jpg purdue-thumb-2x.jpg seattle-1x.jpg seattle-2x.jpg seattle-thumb-1x.jpg seattle-thumb-2x.jpg spiritquest-1x.jpg spiritquest-2x.jpg spiritquest-thumb-1x.jpg spiritquest-thumb-2x.jpg whipple-1x.jpg whipple-2x.jpg whipple-thumb-1x.jpg whipple-thumb-2x.jpg whipple2-1x.jpg whipple2-2x.jpg whipple2-thumb-1x.jpg whipple2-thumb-2x.jpg windowsxp-1x.jpg windowsxp-2x.jpg windowsxp-thumb-1x.jpg windowsxp-thumb-2x.jpg wood-1x.jpg wood-2x.jpg wood-thumb-1x.jpg wood-thumb-2x.jpg wood2-1x.jpg wood2-2x.jpg wood2-thumb-1x.jpg wood2-thumb-2x.jpg
+all: author-1x.jpg author-2x.jpg author-thumb-1x.jpg author-thumb-2x.jpg 395-1x.jpg 395-2x.jpg 395-thumb-1x.jpg 395-thumb-2x.jpg arizona-1x.jpg arizona-2x.jpg arizona-thumb-1x.jpg arizona-thumb-2x.jpg bike-1x.jpg bike-2x.jpg bike-thumb-1x.jpg bike-thumb-2x.jpg bike2-1x.jpg bike2-2x.jpg bike2-thumb-1x.jpg bike2-thumb-2x.jpg capitolabeach-1x.jpg capitolabeach-2x.jpg capitolabeach-thumb-1x.jpg capitolabeach-thumb-2x.jpg cat-1x.jpg cat-2x.jpg cat-thumb-1x.jpg cat-thumb-2x.jpg chair-1x.jpg chair-2x.jpg chair-thumb-1x.jpg chair-thumb-2x.jpg cradle-1x.jpg cradle-2x.jpg cradle-thumb-1x.jpg cradle-thumb-2x.jpg cross-1x.jpg cross-2x.jpg cross-thumb-1x.jpg cross-thumb-2x.jpg door-1x.jpg door-2x.jpg door-thumb-1x.jpg door-thumb-2x.jpg grog-1x.jpg grog-2x.jpg grog-thumb-1x.jpg grog-thumb-2x.jpg indiana1-1x.jpg indiana1-2x.jpg indiana1-thumb-1x.jpg indiana1-thumb-2x.jpg indiana2-1x.jpg indiana2-2x.jpg indiana2-thumb-1x.jpg indiana2-thumb-2x.jpg kansas-1x.jpg kansas-2x.jpg kansas-thumb-1x.jpg kansas-thumb-2x.jpg lafayette-1x.jpg lafayette-2x.jpg lafayette-thumb-1x.jpg lafayette-thumb-2x.jpg leblon-1x.jpg leblon-2x.jpg leblon-thumb-1x.jpg leblon-thumb-2x.jpg pike-1x.jpg pike-2x.jpg pike-thumb-1x.jpg pike-thumb-2x.jpg purdue-1x.jpg purdue-2x.jpg purdue-thumb-1x.jpg purdue-thumb-2x.jpg seattle-1x.jpg seattle-2x.jpg seattle-thumb-1x.jpg seattle-thumb-2x.jpg spiritquest-1x.jpg spiritquest-2x.jpg spiritquest-thumb-1x.jpg spiritquest-thumb-2x.jpg whipple-1x.jpg whipple-2x.jpg whipple-thumb-1x.jpg whipple-thumb-2x.jpg whipple2-1x.jpg whipple2-2x.jpg whipple2-thumb-1x.jpg whipple2-thumb-2x.jpg windowsxp-1x.jpg windowsxp-2x.jpg windowsxp-thumb-1x.jpg windowsxp-thumb-2x.jpg wood-1x.jpg wood-2x.jpg wood-thumb-1x.jpg wood-thumb-2x.jpg wood2-1x.jpg wood2-2x.jpg wood2-thumb-1x.jpg wood2-thumb-2x.jpg
 
 author-1x.jpg: ../../extra/author.jpg
 	convert "$<" -resize 1920x1920\> -quality 100 "$@" 2>/dev/null
@@ -135,6 +135,18 @@ door-thumb-1x.jpg: ../../photos/door.jpg
 	convert "$<" -resize 400x400^ -gravity center -crop 400x400+0+0 +repage -quality 90 "$@" 2>/dev/null
 
 door-thumb-2x.jpg: ../../photos/door.jpg
+	convert "$<" -resize 800x800^ -gravity center -crop 800x800+0+0 +repage -quality 90 "$@" 2>/dev/null
+
+grog-1x.jpg: ../../photos/grog.jpg
+	convert "$<" -resize 1920x1920\> -quality 100 "$@" 2>/dev/null
+
+grog-2x.jpg: ../../photos/grog.jpg
+	convert "$<" -resize 3840x3840\> -quality 100 "$@" 2>/dev/null
+
+grog-thumb-1x.jpg: ../../photos/grog.jpg
+	convert "$<" -resize 400x400^ -gravity center -crop 400x400+0+0 +repage -quality 90 "$@" 2>/dev/null
+
+grog-thumb-2x.jpg: ../../photos/grog.jpg
 	convert "$<" -resize 800x800^ -gravity center -crop 800x800+0+0 +repage -quality 90 "$@" 2>/dev/null
 
 indiana1-1x.jpg: ../../photos/indiana1.jpg
