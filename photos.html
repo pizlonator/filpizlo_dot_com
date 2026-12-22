@@ -547,6 +547,26 @@ html {
 <script>
 const photos = ['395', 'arizona', 'bike', 'bike2', 'capitolabeach', 'cat', 'chair', 'cradle', 'cross', 'door', 'grog', 'indiana1', 'indiana2', 'kansas', 'lafayette', 'leblon', 'pike', 'purdue', 'seattle', 'spiritquest', 'whipple', 'whipple2', 'windowsxp', 'wood', 'wood2'];
 
+// Clean up a stale history flag left over from a previous visit.
+// History state survives page reloads/navigations on the same entry,
+// but the lightbox is never open on a fresh load, so a leftover
+// { lightbox: true } flag would be meaningless and could make one
+// Back press a silent no-op. Runs once per page load.
+//
+// Accepted limitation: the flag-stripped entry stays behind, so after
+// reloading with the viewer open and then reopening the viewer, one
+// "dead" Back press can occur — unfixable with the History API.
+//
+// Wrapped in try/catch: a throwing History API must not abort this
+// script before the shuffle IIFE below runs.
+try {
+  if (history.state && history.state.lightbox) {
+    history.replaceState(null, '');
+  }
+} catch (e) {
+  // History API unavailable here: leave the stale flag in place.
+}
+
 // Shuffle the gallery into a random order on every page load. The grid
 // items are reordered in the DOM and the photos array is rebuilt to
 // match, so the lightbox (arrows, keyboard, swipe) follows the exact
@@ -590,16 +610,69 @@ const photos = ['395', 'arizona', 'bike', 'bike2', 'capitolabeach', 'cat', 'chai
 
 let currentIndex = 0;
 let closeTimeout = null;
+let suppressNextPopstate = false;
 
+// History pattern for the browser Back button:
+// - Opening the viewer from the gallery pushes exactly ONE history
+//   entry (history.pushState({ lightbox: true })). The URL never
+//   changes — no hash, no query.
+// - Browser Back while the viewer is open fires 'popstate' (listener
+//   below), which closes the viewer instead of leaving the page.
+// - Closing the viewer through the UI (Escape / click) consumes the
+//   pushed entry with history.back(), so history stays balanced and
+//   the user never has to press Back twice.
+// - Navigation INSIDE the viewer (arrow keys, swipe) never pushes:
+//   showNext/showPrev re-enter openLightbox while the viewer is
+//   already active, so Back always goes straight back to the gallery
+//   no matter how many photos were browsed.
+// - RACE: closeLightbox sets suppressNextPopstate and calls
+//   history.back(); the popstate it triggers is dispatched
+//   ASYNCHRONOUSLY. If a photo is reopened before that popstate
+//   arrives (Escape + thumbnail click in the SAME JS task), an
+//   unconditional push here would interleave with the pending
+//   traversal and vanish an entry from the stack. Two guards prevent
+//   that: openLightbox does not push while the current entry still
+//   carries the flag (the close's traversal is in flight and will
+//   land us on the unflagged gallery entry), and the popstate handler
+//   REPAIRS the invariant — if the viewer was reopened in that tick
+//   it pushes a fresh flag entry, so "viewer open ⇔ current entry
+//   flagged" always holds and Back closes the viewer, never the page.
 function openLightbox(index) {
+  const lightbox = document.getElementById('lightbox');
+
+  // Detect a fresh open from the gallery vs in-viewer navigation,
+  // BEFORE resetting the img/loading state below.
+  const wasOpen = lightbox.classList.contains('active');
+
   // Clear any pending close timeout to prevent race condition
   if (closeTimeout) {
     clearTimeout(closeTimeout);
     closeTimeout = null;
   }
 
+  if (!wasOpen) {
+    if (history.state && history.state.lightbox) {
+      // The current entry is still the not-yet-consumed one from the
+      // previous open: a close's history.back() traversal is in
+      // flight and the viewer was reopened in the same tick, before
+      // that popstate dispatched. Pushing here would interleave with
+      // the pending traversal and drop an entry from the stack, so
+      // reuse this entry — the popstate handler re-pushes a fresh
+      // flag entry once the traversal lands (see the listener below).
+    } else {
+      // Fresh open: push a history entry so Back closes the viewer.
+      // Wrapped in try/catch: if the History API throws, the viewer
+      // still opens — it just doesn't participate in history (Back
+      // will leave the page, as on a plain gallery).
+      try {
+        history.pushState({ lightbox: true }, '');
+      } catch (e) {
+        // History API unavailable here: open without a history entry.
+      }
+    }
+  }
+
   currentIndex = index;
-  const lightbox = document.getElementById('lightbox');
   const img = document.getElementById('lightbox-img');
   const loading = document.getElementById('lightbox-loading');
   
@@ -646,27 +719,92 @@ function preloadImage(index) {
   img.src = 'images/' + photos[index] + '-2x.jpg';
 }
 
+// Visual-only close, shared by every close path (UI close and the
+// popstate handler below) so all paths behave identically. Hides the
+// viewer without touching history.
+function hideLightbox() {
+  const lightbox = document.getElementById('lightbox');
+  const img = document.getElementById('lightbox-img');
+  const loading = document.getElementById('lightbox-loading');
+
+  lightbox.classList.remove('active');
+  document.body.style.overflow = '';
+
+  // Clear image after a short delay to avoid visible clearing during close animation
+  closeTimeout = setTimeout(function() {
+    img.classList.remove('loaded');
+    img.src = '';
+    loading.classList.remove('visible');
+    img.onload = null;
+    img.onerror = null;
+    closeTimeout = null;
+  }, 300);
+}
+
 function closeLightbox(event) {
   // Clicking anywhere in the lightbox (including the image) closes it by design
   if (!event || event.type === 'click' || event.type === 'keydown') {
-    const lightbox = document.getElementById('lightbox');
-    const img = document.getElementById('lightbox-img');
-    const loading = document.getElementById('lightbox-loading');
-    
-    lightbox.classList.remove('active');
-    document.body.style.overflow = '';
-    
-    // Clear image after a short delay to avoid visible clearing during close animation
-    closeTimeout = setTimeout(function() {
-      img.classList.remove('loaded');
-      img.src = '';
-      loading.classList.remove('visible');
-      img.onload = null;
-      img.onerror = null;
-      closeTimeout = null;
-    }, 300);
+    hideLightbox();
+
+    // Consume the history entry that was pushed on open, so the user
+    // never has to press Back twice after having closed the viewer
+    // themselves. Only do it while our entry is still the current one
+    // (the flag is gone once a Back already popped it) AND no
+    // traversal is already in flight — a second history.back() queued
+    // behind a pending one (close → reopen → close, all in one tick)
+    // would navigate past the gallery entry and off the page. The
+    // popstate handler is a no-op when the viewer is not open, so this
+    // programmatic history.back() cannot double-close.
+    if (history.state && history.state.lightbox && !suppressNextPopstate) {
+      // The next popstate is the one this history.back() itself
+      // triggers, so mark it: the viewer is already hidden, and if a
+      // photo is somehow re-opened in the same instant (before the
+      // popstate is dispatched), the stale popstate must not close
+      // the freshly reopened viewer. The handler does not blindly
+      // swallow it either — it repairs the open/flag invariant (see
+      // the listener below).
+      suppressNextPopstate = true;
+      history.back();
+    }
   }
 }
+
+// Browser Back (or Forward) while the viewer is open closes the viewer
+// instead of leaving the page. Keyed off event.state: 'flagged' tells
+// us whether the entry we just landed on belongs to the viewer.
+window.addEventListener('popstate', function(event) {
+  const flagged = !!(event.state && event.state.lightbox);
+  const open = document.getElementById('lightbox').classList.contains('active');
+
+  if (suppressNextPopstate) {
+    // This popstate is the traversal our own history.back() in
+    // closeLightbox scheduled. Normally the viewer is already hidden
+    // and there is nothing to do. But if the viewer was reopened
+    // within the same tick (before this traversal ran), the viewer is
+    // open while we just landed on an entry WITHOUT the flag — the
+    // invariant "viewer open ⇔ current entry flagged" is broken and
+    // the next Back would leave the page. Restore it by pushing a
+    // fresh flag entry (the pushState also truncates any dead forward
+    // entry left behind).
+    suppressNextPopstate = false;
+    if (open && !flagged) {
+      try {
+        history.pushState({ lightbox: true }, '');
+      } catch (e) {
+        // History API unavailable here: leave as-is; Back may leave
+        // the page, but the gallery itself still works.
+      }
+    }
+    return;
+  }
+
+  // Genuine user Back/Forward. Back while the viewer is open closes
+  // the viewer instead of leaving the page. Everything else (viewer
+  // already closed, or Forward to a stale flagged entry) is a no-op.
+  if (open && !flagged) {
+    hideLightbox();
+  }
+});
 
 function showNext() {
   currentIndex = (currentIndex + 1) % photos.length;
