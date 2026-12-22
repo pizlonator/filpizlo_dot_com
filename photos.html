@@ -546,6 +546,48 @@ html {
 </div>
 <script>
 const photos = ['395', 'arizona', 'bike', 'bike2', 'capitolabeach', 'cat', 'chair', 'cradle', 'cross', 'door', 'grog', 'indiana1', 'indiana2', 'kansas', 'lafayette', 'leblon', 'pike', 'purdue', 'seattle', 'spiritquest', 'whipple', 'whipple2', 'windowsxp', 'wood', 'wood2'];
+
+// Shuffle the gallery into a random order on every page load. The grid
+// items are reordered in the DOM and the photos array is rebuilt to
+// match, so the lightbox (arrows, keyboard, swipe) follows the exact
+// order shown in the grid. Navigation never re-shuffles; only a page
+// reload does, since this script runs once per load.
+(function shuffleGallery() {
+  const grid = document.querySelector('.gallery-grid');
+  if (!grid) return; // e.g. the "No photos found" page
+
+  const items = Array.prototype.slice.call(grid.querySelectorAll('.gallery-item'));
+  if (items.length < 2) return; // nothing to shuffle
+
+  // Fisher-Yates shuffle
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = items[i];
+    items[i] = items[j];
+    items[j] = tmp;
+  }
+
+  // Re-append the items in their new order (appendChild moves the nodes)
+  // and rewrite each item's index so its click opens the right photo
+  const shuffledPhotos = [];
+  for (let newPos = 0; newPos < items.length; newPos++) {
+    const item = items[newPos];
+    const originalIndex = parseInt(item.getAttribute('data-index'), 10);
+    shuffledPhotos.push(photos[originalIndex]);
+    grid.appendChild(item);
+    item.setAttribute('data-index', String(newPos));
+    item.setAttribute('onclick', 'openLightbox(' + newPos + ')');
+  }
+
+  // Replace the contents of photos in place (a const array is still
+  // mutable) so showNext/showPrev, keyboard/swipe handlers and preloading
+  // all follow the shuffled order
+  photos.length = 0;
+  for (let i = 0; i < shuffledPhotos.length; i++) {
+    photos.push(shuffledPhotos[i]);
+  }
+})();
+
 let currentIndex = 0;
 let closeTimeout = null;
 
